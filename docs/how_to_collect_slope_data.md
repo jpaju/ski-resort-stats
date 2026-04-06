@@ -8,7 +8,7 @@ Fetch slope data for a ski resort from the web and save it to a CSV file in the 
 
 ## CSV format
 
-Filename: `<resort-name>_rinteet.csv` (e.g. `levi_rinteet.csv`, `yllas_rinteet.csv`)
+Filename: `<resort-name>_slopes.csv` (e.g. `levi_slopes.csv`, `yllas_slopes.csv`)
 
 Delimiter: semicolon `;` (not comma, as commas may appear in the data)
 
