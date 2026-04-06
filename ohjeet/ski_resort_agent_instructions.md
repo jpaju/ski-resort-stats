@@ -1,149 +1,149 @@
-# Ohjeet laskettelukeskuksen rinteiden tietojen hakemiseen
+# Instructions for collecting ski resort slope data
 
-## Tavoite
+## Goal
 
-Hae laskettelukeskuksen rinteiden tiedot netistä ja tallenna ne CSV-tiedostoon alla kuvatun formaatin mukaisesti.
-
----
-
-## CSV-formaatti
-
-Tiedostonimi: `<keskuksen-nimi>_rinteet.csv` (esim. `levi_rinteet.csv`, `yllas_rinteet.csv`)
-
-Erotin: puolipiste `;` (ei pilkku, koska datassa voi esiintyä pilkkuja)
-
-Sarakkeet:
-
-| sarake            | kuvaus                                                        | esimerkki                                |
-| ----------------- | ------------------------------------------------------------- | ---------------------------------------- |
-| `alue`            | Rinnealue keskuksen sisällä                                   | `Eturinteet`, `Ylläsjärvi`               |
-| `rinteen_numero`  | Rinteen numero jos saatavilla, muuten tyhjä                   | `1`, `7`, `G.2`                          |
-| `rinne`           | Rinteen nimi, tyhjä jos rinteellä on vain numero              | `Maailman Cup`, `Piste Palander`         |
-| `pituus_m`        | Rinteen pituus metreinä (pelkkä luku)                         | `1500`                                   |
-| `vaikeustaso`     | Vaikeustaso suomeksi                                          | `Vihreä`, `Sininen`, `Punainen`, `Musta` |
-
-Vaikeustasot:
-
-- `Vihreä` = erittäin helppo
-- `Sininen` = helppo
-- `Punainen` = keskivaikea
-- `Musta` = vaikea
-
-Jätä pois:
-
-- siirtymäreitit ja yhdysreitit (pituus on tyypillisesti merkitty "siirtymä")
-- skinnausreitit
-- rinteet joilla ei ole pituustietoa (ellei vaikeustaso ole tiedossa)
+Fetch slope data for a ski resort from the web and save it to a CSV file in the format described below.
 
 ---
 
-## Tietojen hakeminen
+## CSV format
 
-### 1. panoraama.com (suositeltu — käytä tätä ensin)
+Filename: `<resort-name>_rinteet.csv` (e.g. `levi_rinteet.csv`, `yllas_rinteet.csv`)
 
-Monet suomalaiset hiihtokeskukset käyttävät panoraama.com-palvelua rinnekarttaan. Data löytyy JavaScript-skriptitiedostoista. **Ennen kuin katsot muualta, etsi dataa tosissaan panoraama.com:sta** — mukaan lukien kokeilemalla eri URL-muunnelmia alla kuvatulla tavalla.
+Delimiter: semicolon `;` (not comma, as commas may appear in the data)
 
-**Vaihe 1 — tarkista onko keskus listalla:**
+Columns:
+
+| column           | description                                          | example                                  |
+| ---------------- | ---------------------------------------------------- | ---------------------------------------- |
+| `alue`           | Slope area within the resort                         | `Eturinteet`, `Ylläsjärvi`               |
+| `rinteen_numero` | Slope number if available, otherwise empty           | `1`, `7`, `G.2`                          |
+| `rinne`          | Slope name, empty if the slope only has a number     | `Maailman Cup`, `Piste Palander`         |
+| `pituus_m`       | Slope length in meters (number only)                 | `1500`                                   |
+| `vaikeustaso`    | Difficulty level in Finnish                          | `Vihreä`, `Sininen`, `Punainen`, `Musta` |
+
+Difficulty levels:
+
+- `Vihreä` = very easy
+- `Sininen` = easy
+- `Punainen` = intermediate
+- `Musta` = difficult
+
+Exclude:
+
+- transfer and connector routes (length is typically marked as "siirtymä")
+- ski touring routes
+- slopes with no length data (unless difficulty level is known)
+
+---
+
+## Fetching data
+
+### 1. panoraama.com (recommended — use this first)
+
+Many Finnish ski resorts use panoraama.com for their slope maps. The data is found in JavaScript script files. **Before looking elsewhere, search panoraama.com thoroughly** — including trying different URL variations as described below.
+
+**Step 1 — check if the resort is listed:**
 
 ```
 https://panoraama.com/website/en/ski-maps/
 ```
 
-**Vaihe 2 — etsi rinnekarttasivu kokeilemalla yleisiä URL-muotoja:**
+**Step 2 — find the slope map page by trying common URL patterns:**
 
 ```
-https://panoraama.com/<keskus>/rinnekartta/rinnekartta.phtml?lang=fin&lev=1000
-https://www.panoraama.com/<keskus>/skimaps/rinnekartta.php?list=1
+https://panoraama.com/<resort>/rinnekartta/rinnekartta.phtml?lang=fin&lev=1000
+https://www.panoraama.com/<resort>/skimaps/rinnekartta.php?list=1
 ```
 
-**Vaihe 3 — etsi skriptitiedosto rinnekarttasivun lähdekoodista:**
+**Step 3 — find the script file in the slope map page source:**
 
-Sivun HTML:ssä on `<script src=`-rivejä jotka viittaavat dataskriptiin. Tyypillisiä polkuja:
+The page HTML contains `<script src=` lines pointing to the data script. Typical paths:
 
 ```
-https://panoraama.com/<keskus>/huolto/hs_scripti.php
-https://www.panoraama.com/<keskus>/huolto/<keskus>_scripti.php
-https://www.panoraama.com/<keskus>/skimaps/levi_script.php
+https://panoraama.com/<resort>/huolto/hs_scripti.php
+https://www.panoraama.com/<resort>/huolto/<resort>_scripti.php
+https://www.panoraama.com/<resort>/skimaps/levi_script.php
 ```
 
-**Esimerkki — Pyhä:**
+**Example — Pyhä:**
 
-Pyhän rinnekarttasivu löytyy osoitteesta:
+The Pyhä slope map page is at:
 ```
 https://panoraama.com/pyha/rinnekartta/rinnekartta.phtml?lang=fin&lev=1000
 ```
-Sivun lähdekoodi viittaa skriptiin `../huolto/hs_scripti.php`, josta data haetaan:
+The page source references the script `../huolto/hs_scripti.php`, from which the data is fetched:
 ```
 https://panoraama.com/pyha/huolto/hs_scripti.php
 ```
 
-**Skriptin dataformaatti:**
+**Script data format:**
 
-Kukin rinne on muodossa:
+Each slope is defined as:
 
 ```javascript
 var le_1_nimi = "E.1";
 var le_1_pituus = "600 m";
-var le_1_extra3 = "Eturinne"; // alue
-var le_1_extra4 = "sin"; // värikoodi (tai extra3 voi olla alue ja extra4 väri – tarkista)
+var le_1_extra3 = "Eturinne"; // area
+var le_1_extra4 = "sin"; // color code (or extra3 may be area and extra4 color — verify)
 ```
 
-Värikoodit:
+Color codes:
 
 - `vih` → Vihreä
 - `sin` → Sininen
 - `pun` → Punainen
 - `mus` → Musta
 
-Huom: Levillä värikoodi on erillisessä JS-muuttujassa (`le_X_sym`) eikä `extra3`-kentässä.
+Note: at Levi the color code is in a separate JS variable (`le_X_sym`) rather than in the `extra3` field.
 
-### 2. Hiihtokeskuksen oma sivusto
+### 2. Resort's own website
 
-Jos panoraama.com ei toimi, hae keskuksen omilta sivuilta:
+If panoraama.com does not work, fetch from the resort's own site:
 
-- Etsi "rinteet", "slopes", "rinnekartta" tai "piste map"
-- Tarkista alasivu per rinnealue
-- Rinteen pituus löytyy usein muodossa `1200 m` tai `1200/180m` (pituus/korkeusero)
+- Look for "rinteet", "slopes", "rinnekartta" or "piste map"
+- Check subpages per slope area
+- Slope length is often found in the format `1200 m` or `1200/180m` (length/vertical drop)
 
-### 3. Muut lähteet
+### 3. Other sources
 
 - skiinfo.fi, skiresort.info, snow-forecast.com
-- Wikipedia (perustiedot)
+- Wikipedia (basic info)
 
 ---
 
-## Datan validointi
+## Data validation
 
-Tarkista aina seuraavat ennen tallennusta. Raportoi epäilyttävät tapaukset käyttäjälle.
+Always check the following before saving. Report suspicious cases to the user.
 
-### Vaikeustasojen validointi
+### Difficulty level validation
 
-**Merkki virheestä:** kaikki rinteet samaa vaikeustasoa (esim. kaikki `Sininen`).
+**Sign of an error:** all slopes have the same difficulty level (e.g. all `Sininen`).
 
-Oikea jakauma tyypillisessä suomalaisessa hiihtokeskuksessa:
+Expected distribution in a typical Finnish ski resort:
 
 - Vihreä: 5–20 %
 - Sininen: 30–50 %
 - Punainen: 25–45 %
 - Musta: 5–20 %
 
-Jos jakauma poikkeaa selvästi tästä (esim. 100 % sinisiä), vaikeustasotietoa ei ole täytetty oikein lähteessä. Ilmoita tästä käyttäjälle eikä merkitse dataa luotettavaksi.
+If the distribution deviates significantly from this (e.g. 100 % Sininen), the difficulty data has not been filled in correctly in the source. Inform the user and do not mark the data as reliable.
 
-### Pituuksien validointi
+### Length validation
 
-Epäilyttäviä arvoja:
+Suspicious values:
 
-- Pituus alle 50 m (todennäköisesti virhe tai hissi, ei rinne)
-- Pituus yli 5000 m yksittäiselle rinteelle (tarkista onko yhdistelmäreitti)
-- Pituus `1` tai `0`
+- Length under 50 m (likely an error or a lift, not a slope)
+- Length over 5000 m for a single slope (check if it is a combined route)
+- Length `1` or `0`
 
-### Puuttuvat tiedot
+### Missing data
 
-Jos rinteellä puuttuu pituus tai vaikeustaso, jätä sarake tyhjäksi — älä keksi arvoa.
+If a slope is missing length or difficulty level, leave the column empty — do not make up a value.
 
 ---
 
-## Esimerkkitulostus
+## Example output
 
 ```csv
 alue;rinteen_numero;rinne;pituus_m;vaikeustaso
@@ -156,12 +156,12 @@ Ylläsjärvi;2;Vekkulirinne 1;260;Vihreä
 
 ---
 
-## Raportointimalli
+## Reporting
 
-Kun data on haettu, kerro käyttäjälle:
+After fetching the data, report to the user:
 
-1. **Lähde:** mistä URL:sta data haettiin
-2. **Rinteiden määrä:** kuinka monta rinnettä löytyi
-3. **Puuttuvat tiedot:** montako rinnettä jäi ilman pituutta / vaikeustasoa
-4. **Epäilyttävät havainnot:** esim. "Kaikki Äkäslompolon rinteet merkitty sinisiksi — vaikeustasodata saattaa olla puutteellinen lähteessä"
-5. **Uudet rinteet vs. aiempi data:** jos päivität olemassa olevaa tiedostoa, mainitse lisätyt/poistetut/muuttuneet rinteet
+1. **Source:** which URL the data was fetched from
+2. **Slope count:** how many slopes were found
+3. **Missing data:** how many slopes are missing length / difficulty level
+4. **Suspicious findings:** e.g. "All slopes at Äkäslompolo marked as Sininen — difficulty data may be incomplete in the source"
+5. **New vs. existing data:** if updating an existing file, mention added / removed / changed slopes
